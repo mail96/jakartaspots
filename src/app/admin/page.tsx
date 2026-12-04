@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { MapPin, LogOut, Globe } from 'lucide-react';
@@ -6,8 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { Place } from '@/types/place';
 import AdminPlacesTable from '@/components/admin/AdminPlacesTable';
 
-
-export default async function AdminDashboardPage() {
+async function AdminDashboardContent() {
   const user = await requireAdmin();
   const supabase = await createClient();
 
@@ -24,8 +24,7 @@ export default async function AdminDashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] pb-16">
-      {/* Top Navbar Admin */}
+    <>
       <header className="border-b-2 border-zinc-900 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-3">
@@ -62,7 +61,6 @@ export default async function AdminDashboardPage() {
         </div>
       </header>
 
-      {/* Konten Utama */}
       <main className="mx-auto max-w-6xl px-4 pt-8">
         <div className="mb-6">
           <h1 className="text-2xl font-extrabold text-zinc-900 sm:text-3xl">
@@ -75,6 +73,24 @@ export default async function AdminDashboardPage() {
 
         <AdminPlacesTable initialPlaces={(places as Place[]) || []} />
       </main>
+    </>
+  );
+}
+
+export default function AdminDashboardPage() {
+  return (
+    <div className="min-h-screen bg-[#FAF9F5] pb-16">
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-6xl px-4 pt-12">
+            <div className="rounded-2xl border-2 border-zinc-900 bg-white p-8 text-center font-bold shadow-[4px_4px_0px_#18181B]">
+              Memuat Dashboard Kurator...
+            </div>
+          </div>
+        }
+      >
+        <AdminDashboardContent />
+      </Suspense>
     </div>
   );
 }
