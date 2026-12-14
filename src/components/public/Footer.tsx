@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { MapPin } from 'lucide-react';
+import Image from 'next/image';
+import logoIcon from '@/app/icon-transparan.png';
 
 export default function Footer() {
   return (
@@ -10,7 +11,7 @@ export default function Footer() {
             href="/"
             className="inline-flex items-center gap-1 rounded-full border-2 border-zinc-900 bg-[#FDE047] px-3 py-1 text-xs font-extrabold shadow-[2px_2px_0px_#18181B]"
           >
-            JKT.SPOT <MapPin className="h-3 w-3 fill-rose-500 text-zinc-900" />
+            JKT.SPOT <Image src={logoIcon} alt="" className="h-4 w-4 object-contain" />
           </Link>
           <p className="mt-2 text-xs font-medium text-zinc-600">
             Kurasi jujur tempat nongkrong, WFC, belajar & me-time di Jakarta.
