@@ -1,8 +1,7 @@
-import { Suspense } from 'react';
+import { Suspense, cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { createBrowserClient } from '@supabase/ssr';
 import {
   ArrowLeft,
   MapPin,
@@ -25,59 +24,11 @@ import Footer from '@/components/public/Footer';
 import BentoGallery from '@/components/public/BentoGallery';
 import ShareWhatsAppButton from '@/components/public/ShareWhatsAppButton';
 
-export async function generateMetadata({
-  params,
-}: {
+type PageProps = {
   params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
+};
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-
-  if (!supabaseUrl || !supabaseKey) {
-    return { title: 'JKT.SPOT — Rekomendasi Tempat Jakarta' };
-  }
-
-  const supabase = createBrowserClient(supabaseUrl, supabaseKey);
-  const { data: place } = await supabase
-    .from('places')
-    .select('*')
-    .eq('slug', slug)
-    .eq('status', 'published')
-    .single();
-
-  if (!place) {
-    return {
-      title: 'Tempat Tidak Ditemukan — JKT.SPOT',
-    };
-  }
-
-  const typedPlace = place as Place;
-  const avgScore = calculateAverageScore(typedPlace);
-  const areaName = AREA_LABELS[typedPlace.area].full;
-  const description =
-    typedPlace.curator_note ||
-    typedPlace.description ||
-    `Rekomendasi ${CATEGORY_LABELS[typedPlace.category].label} di ${areaName} dengan skor kurasi ${avgScore}/5.0.`;
-
-  return {
-    title: `${typedPlace.name} (${areaName}) — JKT.SPOT`,
-    description,
-    openGraph: {
-      title: `${typedPlace.name} • Skor ★ ${avgScore}/5.0`,
-      description,
-      images: typedPlace.cover_image ? [typedPlace.cover_image] : [],
-    },
-  };
-}
-
-async function PlaceDetailContent({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
+const getPlaceBySlug = cache(async (slug: string): Promise<Place | null> => {
   const supabase = await createClient();
 
   const { data: place } = await supabase
@@ -85,17 +36,102 @@ async function PlaceDetailContent({
     .select('*')
     .eq('slug', slug)
     .eq('status', 'published')
-    .single();
+    .maybeSingle();
 
   if (!place) {
+    return null;
+  }
+
+  return place as Place;
+});
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const place = await getPlaceBySlug(slug);
+
+  if (!place) {
+    return {
+      title: 'Tempat Tidak Ditemukan',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const areaInfo = AREA_LABELS[place.area];
+  const areaLabel = areaInfo?.full ?? 'Jakarta';
+  const title = place.name;
+  const summary =
+    place.description ||
+    place.curator_note ||
+    'Rekomendasi tempat terkurasi di Jakarta.';
+  const description = `${areaLabel} — ${summary}`;
+  const coverImages = place.cover_image
+    ? [{ url: place.cover_image, alt: title }]
+    : [];
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `/tempat/${slug}`,
+    },
+    openGraph: {
+      title: `${title} — JKT.SPOT`,
+      description,
+      url: `/tempat/${slug}`,
+      siteName: 'JKT.SPOT',
+      locale: 'id_ID',
+      type: 'website',
+      images: coverImages,
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: `${title} — JKT.SPOT`,
+      description,
+      images: place.cover_image ? [place.cover_image] : [],
+    },
+  };
+}
+
+async function PlaceDetailContent({ params }: PageProps) {
+  const { slug } = await params;
+  const item = await getPlaceBySlug(slug);
+
+  if (!item) {
     notFound();
   }
 
-  const item = place as Place;
   const categoryInfo = CATEGORY_LABELS[item.category];
   const areaInfo = AREA_LABELS[item.area];
+  const areaLabel = areaInfo?.full ?? 'Jakarta';
   const avgScore = calculateAverageScore(item);
   const priceLabel = item.price_detail || PRICE_RANGE_LABELS[item.price_range];
+  const allImages = [item.cover_image, ...(item.gallery_images || [])].filter(
+    (img): img is string => Boolean(img)
+  );
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': item.category === 'cafe' ? 'CafeOrCoffeeShop' : 'LocalBusiness',
+    name: item.name,
+    description:
+      item.description ||
+      item.curator_note ||
+      `${areaLabel} — Rekomendasi tempat terkurasi di Jakarta.`,
+    url: `https://jakartaspots.vercel.app/tempat/${slug}`,
+    image: allImages.length > 0 ? allImages : undefined,
+    priceRange: priceLabel || undefined,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: item.address || undefined,
+      addressLocality: areaLabel,
+      addressRegion: 'DKI Jakarta',
+      addressCountry: 'ID',
+    },
+    hasMap: item.gmaps_url || undefined,
+    sameAs: item.instagram
+      ? [`https://instagram.com/${item.instagram}`]
+      : undefined,
+  };
 
   const scoreItems = [
     {
@@ -136,6 +172,13 @@ async function PlaceDetailContent({
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+
       <div className="mb-5">
         <Link
           href="/"
@@ -353,11 +396,7 @@ async function PlaceDetailContent({
   );
 }
 
-export default function PlaceDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default function PlaceDetailPage({ params }: PageProps) {
   return (
     <div className="flex min-h-screen flex-col bg-[#FAF9F5]">
       <Navbar />

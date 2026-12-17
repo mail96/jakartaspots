@@ -15,11 +15,29 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'JKT.SPOT — Kurasi Jujur Tempat Nongkrong, WFC & Me-Time di Jakarta',
+  metadataBase: new URL("https://jakartaspots.vercel.app"),
+  title: {
+    default: "JKT.SPOT — Kurasi Jujur Tempat di Jakarta",
+    template: "%s | JKT.SPOT",
+  },
   description:
-    'Direktori kurasi personal cafe, taman, dan ruang publik di Jakarta lengkap dengan skor kenyamanan, estetik, harga, suasana, dan Wi-Fi.',
+    "Direktori kurasi jujur kafe, ruang kerja (WFC), dan tempat nongkrong di Jakarta lengkap dengan info fasilitas dan lokasi.",
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    title: "JKT.SPOT — Kurasi Jujur Tempat di Jakarta",
+    description:
+      "Direktori kurasi jujur kafe, ruang kerja (WFC), dan tempat nongkrong di Jakarta.",
+    url: "/",
+    siteName: "JKT.SPOT",
+    locale: "id_ID",
+    type: "website",
+  },
+  verification: {
+    google: "x492QWHH3i4aLeDutHLMeAceVTQ7frw8PYtM0NfcxBg",
+  },
 };
-
 export default function RootLayout({
   children,
 }: Readonly<{
