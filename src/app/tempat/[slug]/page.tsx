@@ -63,7 +63,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     place.description ||
     place.curator_note ||
     'Rekomendasi tempat terkurasi di Jakarta.';
-  const description = `${areaLabel} — ${summary}`;
+  const avgScore = calculateAverageScore(place);
+  const description = `${areaLabel} — Skor kurasi ${avgScore}/5.0. ${summary}`;
   const coverImages = place.cover_image
     ? [{ url: place.cover_image, alt: title }]
     : [];
@@ -75,7 +76,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       canonical: `/tempat/${slug}`,
     },
     openGraph: {
-      title: `${title} — JKT.SPOT`,
+      title: `${title} — Skor ${avgScore}/5.0 | JKT.SPOT`,
       description,
       url: `/tempat/${slug}`,
       siteName: 'JKT.SPOT',
@@ -85,7 +86,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} — JKT.SPOT`,
+      title: `${title} — Skor ${avgScore}/5.0 | JKT.SPOT`,
       description,
       images: place.cover_image ? [place.cover_image] : [],
     },
