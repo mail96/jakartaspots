@@ -65,9 +65,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     'Rekomendasi tempat terkurasi di Jakarta.';
   const avgScore = calculateAverageScore(place);
   const description = `${areaLabel} — Skor kurasi ${avgScore}/5.0. ${summary}`;
-  const coverImages = place.cover_image
-    ? [{ url: place.cover_image, alt: title }]
-    : [];
+  const socialImage = `https://jakartaspots.vercel.app/tempat/${slug}/opengraph-image`;
+  const coverImages = [{ url: socialImage, alt: title }];
 
   return {
     title,
@@ -88,7 +87,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       card: 'summary_large_image',
       title: `${title} — Skor ${avgScore}/5.0 | JKT.SPOT`,
       description,
-      images: place.cover_image ? [place.cover_image] : [],
+      images: [socialImage],
     },
   };
 }
