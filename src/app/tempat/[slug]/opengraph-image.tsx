@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import sharp from 'sharp';
 import { createClient } from '@/lib/supabase/server';
 import {
   AREA_LABELS,
@@ -65,9 +66,12 @@ export default async function OpenGraphImage({ params }: ImageProps) {
         const mime =
           response.headers.get('content-type')?.toLowerCase() || 'image/jpeg';
         if (mime.startsWith('image/')) {
-          coverImage = `data:${mime};base64,${Buffer.from(
-            await response.arrayBuffer()
-          ).toString('base64')}`;
+          const source = Buffer.from(await response.arrayBuffer());
+          const png = await sharp(source)
+            .resize(1200, 630, { fit: 'cover' })
+            .png()
+            .toBuffer();
+          coverImage = `data:image/png;base64,${png.toString('base64')}`;
         }
       }
     } catch {
