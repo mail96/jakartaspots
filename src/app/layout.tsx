@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
@@ -47,6 +48,7 @@ export default function RootLayout({
     <html lang="id" className={`${jakarta.variable} ${jetbrains.variable}`}>
       <body className="min-h-screen bg-[#FAF9F5] text-zinc-900 antialiased selection:bg-[#FDE047] selection:text-zinc-900">
         {children}
+        <Analytics />
       </body>
     </html>
   );

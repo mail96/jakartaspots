@@ -8,7 +8,6 @@ import {
   Star,
   Pin,
   Coffee,
-  ExternalLink,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import {
@@ -23,6 +22,7 @@ import Navbar from '@/components/public/Navbar';
 import Footer from '@/components/public/Footer';
 import BentoGallery from '@/components/public/BentoGallery';
 import ShareWhatsAppButton from '@/components/public/ShareWhatsAppButton';
+import TrackableGoogleMapsLink from '@/components/public/TrackableGoogleMapsLink';
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -372,16 +372,12 @@ async function PlaceDetailContent({ params }: PageProps) {
           </section>
 
           <section className="space-y-3 rounded-2xl border-2 border-zinc-900 bg-white p-4 shadow-[4px_4px_0px_#18181B]">
-            <a
+            <TrackableGoogleMapsLink
               href={item.gmaps_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-zinc-900 bg-[#A3E635] px-5 py-3 text-xs font-extrabold text-zinc-900 shadow-[3px_3px_0px_#18181B] transition-all hover:bg-lime-400 active:translate-x-[2px] active:translate-y-[2px] active:shadow-none sm:text-sm"
-            >
-              <MapPin className="h-4 w-4 fill-rose-500 text-zinc-900" />
-              Buka di Google Maps
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+              placeName={item.name}
+              placeSlug={item.slug}
+              areaFull={areaInfo.full}
+            />
 
             <ShareWhatsAppButton
               placeName={item.name}

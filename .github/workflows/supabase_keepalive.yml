@@ -1,0 +1,45 @@
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "0 0 */3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Query a lightweight Supabase row
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Configure SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY repository secrets."
+            exit 1
+          fi
+
+          response="$(
+            curl --fail --silent --show-error \
+              --retry 3 \
+              --retry-delay 5 \
+              --header "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+              --header "Authorization: Bearer $SUPABASE_PUBLISHABLE_KEY" \
+              --header "Accept: application/json" \
+              --get \
+              --data-urlencode "select=id" \
+              --data-urlencode "limit=1" \
+              "$SUPABASE_URL/rest/v1/places"
+          )"
+
+          if [ "$response" = "[]" ] || [ -n "$response" ]; then
+            echo "Supabase keep-alive query completed."
+          else
+            echo "::error::Supabase returned an unexpected response."
+            exit 1
+          fi
